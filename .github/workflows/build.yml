@@ -1,0 +1,80 @@
+name: build
+
+# Tests and builds the packages on every push and pull request. A push to main whose
+# VERSION has no release yet publishes one: the .pyz, the same file without the version
+# in its name (for releases/latest/download), and the .deb, with the CHANGELOG entry as notes.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+      - name: Node tests
+        run: npm test
+      - name: Python tests
+        run: python3 -B -m unittest discover -s tests -v
+      - name: Build the .pyz and the .deb
+        env:
+          DEBFULLNAME: Petr Jendrejovský
+          DEBEMAIL: petr@jendrejovsky.cz
+        run: python3 build.py
+      - name: Check the packages
+        run: |
+          version=$(cat VERSION)
+          python3 - "dist/herdr-mod-status-indicator-$version.pyz" "$version" <<'EOF'
+          import sys, zipfile
+          inside = zipfile.ZipFile(sys.argv[1]).read('VERSION').decode().strip()
+          assert inside == sys.argv[2], f'{sys.argv[1]} holds {inside}'
+          EOF
+          dpkg-deb --info "dist/herdr-mod-status-indicator_${version}-1_all.deb"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: dist
+      - name: Publish VERSION if it is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(cat VERSION)
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "v$version is already released."
+            exit 0
+          fi
+          python3 - "$version" > notes.md <<'EOF'
+          import re, sys
+          version = re.escape(sys.argv[1])
+          text = open('CHANGELOG.md', encoding='utf-8').read()
+          entry = re.search(rf'^## {version}\b[^\n]*\n(.*?)(?=^## |\Z)', text, re.M | re.S)
+          print(entry.group(1).strip() if entry else f'See CHANGELOG.md.')
+          EOF
+          cp "dist/herdr-mod-status-indicator-$version.pyz" "dist/herdr-mod-status-indicator.pyz"
+          gh release create "v$version" dist/* --target "$GITHUB_SHA" --title "$version" --notes-file notes.md
