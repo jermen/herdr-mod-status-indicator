@@ -41,7 +41,7 @@ LOOPBACK = ('127.0.0.1', 'localhost', '::1')
 
 def version():
     try:
-        return (Path(__file__).resolve().parents[1]/'VERSION').read_text().strip()
+        return (Path(__file__).resolve().parents[1]/'VERSION').read_text(encoding='utf-8').strip()
     except OSError:
         return 'unknown'  # the helper copied without its release
 
@@ -67,7 +67,7 @@ def read(path):
 
 def atomic(path, value):
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile('w', dir=path.parent, delete=False) as f:
+    with tempfile.NamedTemporaryFile('w', encoding='utf-8', newline='\n', dir=path.parent, delete=False) as f:
         try:
             json.dump(value, f, allow_nan=False)
             f.close()
@@ -263,7 +263,7 @@ def cliproxy_quota(config):
     if target.scheme not in ('http', 'https') or target.hostname not in LOOPBACK:
         # The management key controls the whole proxy. It doesn't leave this machine.
         raise ValueError('cliproxy url must be on this machine')
-    key = Path(key_file).expanduser().read_text().strip()
+    key = Path(key_file).expanduser().read_text(encoding='utf-8').strip()
     if not key:
         raise ValueError('cliproxy key_file is empty')
     request = urllib.request.Request(url.rstrip('/') + '/v8/management/credentials',
@@ -574,7 +574,7 @@ def inspect_terminal(address, proxy, login=dict):
             return {}
         if sys.platform.startswith('linux') and record.get('procStart'):
             # A PID registry file can survive its owner. Field 22 follows the (command) field.
-            fields = Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[-1].split()
+            fields = Path(f'/proc/{pid}/stat').read_text(encoding='utf-8').rsplit(')', 1)[-1].split()
             if len(fields) < 20 or fields[19] != str(record['procStart']):
                 return {}
         cached = read(state_dir()/'sessions'/f'{sid}.json')

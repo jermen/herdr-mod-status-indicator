@@ -38,6 +38,14 @@ python3 herdr-mod-status-indicator.pyz client
 python3 herdr-mod-status-indicator.pyz integrate
 ```
 
+**On Windows**, which can be the UI computer, install that part in PowerShell with Herdr App open and Python 3.10+ (`winget install Python.Python.3.13`, for instance):
+
+```powershell
+irm https://raw.githubusercontent.com/jermen/herdr-mod-status-indicator/main/install.ps1 | iex
+```
+
+[`install.ps1`](install.ps1) downloads the latest release and runs `client` and `integrate`, or `upgrade` once the rows are installed: run it again to upgrade, also after a Herdr App update. When the window shows one of Herdr's own layouts, it installs into the personal layout `personal` (`$env:HERDR_LAYOUT` names another), cloned from Herdr's layout if there is none yet. Since Herdr App 0.1.20, Herdr's layout draws Agents and the tab bar with `sheet-side` and `sheet-tabs`, while the usage rows and the tab icons extend Herdr's classic `agents` and `tabs` mods, so the script switches those two blocks back to them first and keeps the previous layout as a backup.
+
 Steps 1 and 2 below explain each action. To upgrade, download it again and run `python3 herdr-mod-status-indicator.pyz` with no action on each machine. Every [release](https://github.com/jermen/herdr-mod-status-indicator/releases) has that file, the same file with the version in its name, and a `.deb`. GitHub Actions tests and builds them on every push (`.github/workflows/build.yml`) and publishes a release when `VERSION` on `main` has none yet.
 
 A release comes as two packages with the same files. `python3 build.py` writes both to `dist/`:
