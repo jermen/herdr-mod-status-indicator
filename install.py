@@ -29,7 +29,7 @@ def load(p):
 def save(p, data):
     p = p.resolve()  # keep an existing user-managed symlink intact
     p.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile('w', dir=p.parent, delete=False) as f:
+    with tempfile.NamedTemporaryFile('w', encoding='utf-8', newline='\n', dir=p.parent, delete=False) as f:
         try:
             json.dump(data, f, indent=2, ensure_ascii=False)
             f.write('\n'); f.close()
@@ -228,7 +228,7 @@ def upgrade(home):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--version', action='version', version=f'{PROJECT} {(ROOT/"VERSION").read_text().strip()}')
+    p.add_argument('--version', action='version', version=f'{PROJECT} {(ROOT/"VERSION").read_text(encoding="utf-8").strip()}')
     actions = p.add_subparsers(dest='action', required=True)
     for name in ['host', 'client', 'claude', 'restore-claude']:
         actions.add_parser(name)

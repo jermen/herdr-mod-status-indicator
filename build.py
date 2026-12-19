@@ -18,7 +18,7 @@ PROGRAMS = ('host/usage.py', 'install.py')
 
 
 def version():
-    return (ROOT/'VERSION').read_text().strip()
+    return (ROOT/'VERSION').read_text(encoding='utf-8').strip()
 
 
 def stage(tree):
@@ -44,7 +44,7 @@ def build_pyz(dist):
 def maintainer():
     """Whoever builds it: the Debian variables, or else the Git identity. Not kept in the source."""
     def git(key):
-        return subprocess.run(['git', 'config', '--get', 'user.' + key], capture_output=True, text=True).stdout.strip()
+        return subprocess.run(['git', 'config', '--get', 'user.' + key], capture_output=True, text=True, encoding='utf-8', errors='replace').stdout.strip()
     name, email = os.getenv('DEBFULLNAME') or git('name'), os.getenv('DEBEMAIL') or git('email')
     if not name or not email:
         raise ValueError('Set DEBFULLNAME and DEBEMAIL (or a Git user.name and user.email) for the .deb')
@@ -73,7 +73,7 @@ Description: Agent usage gauges for the Herdr App sidebar
  Herdr App. herdr-status-indicator sets it up for one user: the host helper
  and Claude Code status line on an agent host, the sidebar mod on the UI
  computer. Installing the package changes no user's settings.
-''')
+''', encoding='utf-8')
         for folder in [root, *(p for p in root.rglob('*') if p.is_dir() and not p.is_symlink())]:
             folder.chmod(0o755)
         # xz: read by every dpkg, unlike Ubuntu's default zstd.

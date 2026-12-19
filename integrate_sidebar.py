@@ -313,18 +313,18 @@ def integrate_tree(layout):
 def install_mod(app, checker):
     mods = app/'mods'
     stock, usage = mods/'agents', mods/STANDALONE
-    stock_js = (stock/'main.js').read_text()
+    stock_js = (stock/'main.js').read_text(encoding='utf-8')
     files = {'main.js': extend_stock(stock_js),
-             'metrics.js': (usage/'metrics.js').read_text(), 'usage-source.js': (usage/'main.js').read_text(),
-             'mod.json': json.dumps({**json.loads((stock/'mod.json').read_text()), 'place':'none'}) + '\n',
+             'metrics.js': (usage/'metrics.js').read_text(encoding='utf-8'), 'usage-source.js': (usage/'main.js').read_text(encoding='utf-8'),
+             'mod.json': json.dumps({**json.loads((stock/'mod.json').read_text(encoding='utf-8')), 'place':'none'}) + '\n',
              # Icons Herdr doesn't ship; the view refers to them in its own folder.
-             **{k: (Path(__file__).resolve().parent/'assets'/k).read_text() for k in ('lumo.svg', 'openai.svg')}}
+             **{k: (Path(__file__).resolve().parent/'assets'/k).read_text(encoding='utf-8') for k in ('lumo.svg', 'openai.svg')}}
     dest = mods/EXTENDED
     previous = None
     if dest.exists():
         if dest.is_symlink() or any((dest/k).is_symlink() for k in files):
             raise ValueError(f'{dest} is or holds a symlink; not overwriting it.')
-        current = {k: (dest/k).read_text() for k in files if (dest/k).is_file()}
+        current = {k: (dest/k).read_text(encoding='utf-8') for k in files if (dest/k).is_file()}
         if current == files:
             subprocess.run([checker, 'check', str(dest)], check=True)
             return
@@ -340,14 +340,14 @@ def install_mod(app, checker):
         stage = Path(tmp)/EXTENDED
         stage.mkdir()
         for k, v in files.items():
-            (stage/k).write_text(v)
+            (stage/k).write_text(v, encoding='utf-8', newline='\n')
         subprocess.run([checker, 'check', str(stage)], check=True)
         if previous is None:
             stage.rename(dest)
         else:
             # Upgrade only our old generated view. Keep the live folder, its watcher and layout slot.
             live = dest/'main.js'
-            if live.is_symlink() or live.read_text() != previous:
+            if live.is_symlink() or live.read_text(encoding='utf-8') != previous:
                 raise ValueError('Agents view changed during check; not overwriting it.')
             stamp = time.time_ns()
             backup = app/f'agents-with-usage.before-update-{stamp}.bak'
@@ -382,8 +382,8 @@ def tab_bar(app):
     """The files of Herdr's tab bar with the rows' icons, made from the tab bar installed now."""
     stock = app/'mods/tabs'
     try:
-        source = (stock/'main.js').read_text()
-        manifest = json.loads((stock/'mod.json').read_text())
+        source = (stock/'main.js').read_text(encoding='utf-8')
+        manifest = json.loads((stock/'mod.json').read_text(encoding='utf-8'))
     except (OSError, ValueError) as exc:
         raise ValueError(f"cannot read Herdr's tab bar: {exc}")
     old, new = TAB_HOOK
@@ -400,16 +400,16 @@ def install_tabs(app, checker):
     if dest.exists():
         live = dest/'main.js'
         if dest.is_symlink() or any((dest/k).is_symlink() for k in files) or not live.is_file() \
-                or not live.read_text().startswith(TABS_HEADER):
+                or not live.read_text(encoding='utf-8').startswith(TABS_HEADER):
             raise ValueError(f'{dest} is not a tab bar this mod made; not overwriting it')
-        if {k: (dest/k).read_text() for k in files if (dest/k).is_file()} == files:
+        if {k: (dest/k).read_text(encoding='utf-8') for k in files if (dest/k).is_file()} == files:
             return 'current'
     # Stage outside mods/, as the rows: a failed check never registers a mod.
     with tempfile.TemporaryDirectory(dir=app) as tmp:
         stage = Path(tmp)/TABS
         stage.mkdir()
         for k, v in files.items():
-            (stage/k).write_text(v)
+            (stage/k).write_text(v, encoding='utf-8', newline='\n')
         subprocess.run([checker, 'check', str(stage)], check=True)
         if not dest.exists():
             stage.rename(dest)
@@ -446,7 +446,7 @@ def use_tabs(app, layout, checker):
         except ValueError:
             pass
         try:
-            hooked = TAB_HOOK_MARK in (app/'mods'/TOPICS_TABS/'main.js').read_text()
+            hooked = TAB_HOOK_MARK in (app/'mods'/TOPICS_TABS/'main.js').read_text(encoding='utf-8')
         except OSError:
             hooked = False
         return ("Tabs: herdr-topics' tab bar shows the rows' icons." if hooked else
@@ -469,7 +469,7 @@ def write_layout(path, before, layout):
     with backup.open('xb') as f:
         f.write(before)
     shutil.copymode(path, backup)
-    with tempfile.NamedTemporaryFile('w', dir=path.parent, delete=False) as f:
+    with tempfile.NamedTemporaryFile('w', encoding='utf-8', newline='\n', dir=path.parent, delete=False) as f:
         try:
             json.dump(layout, f, ensure_ascii=False, indent=2)
             f.write('\n'); f.close()
@@ -528,7 +528,7 @@ def activate(app, layout_name, checker):
     # the existing block so a later rediscovery can't create a second sidebar.
     manifest = app/'mods'/STANDALONE/'mod.json'
     if manifest.is_file() and not manifest.is_symlink() and json.loads(manifest.read_bytes()) == {'place':'left','size':268}:
-        with tempfile.NamedTemporaryFile('w', dir=manifest.parent, delete=False) as f:
+        with tempfile.NamedTemporaryFile('w', encoding='utf-8', newline='\n', dir=manifest.parent, delete=False) as f:
             try:
                 f.write('{"place":"none"}\n'); f.close()
                 shutil.copymode(manifest, f.name)

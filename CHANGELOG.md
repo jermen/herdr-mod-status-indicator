@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.13.0 (2026-12-19)
+
+- **Every file is read and written as UTF-8.** Python on Windows otherwise uses the system code page (cp1250 on Czech Windows), while Herdr reads mods and layouts as UTF-8. `integrate` wrote the Agents rows in the code page, so Herdr could not load them, and the tab bar copy failed (`'charmap' codec can't decode byte 0x88`). Installed under cp1250, the files are now byte for byte those of a UTF-8 install, with LF line ends. A test checks that every text read and write in the release names UTF-8.
+- **`install.ps1` installs on Windows** in one line of PowerShell: `irm https://raw.githubusercontent.com/jermen/herdr-mod-status-indicator/main/install.ps1 | iex`. It downloads the latest release and runs `client` and `integrate`, or `upgrade` once installed. When the window shows one of Herdr's own layouts, it uses the personal layout `personal` (or `$env:HERDR_LAYOUT`), cloned from Herdr's layout if there is none yet. Since Herdr App 0.1.20 that layout draws Agents and the tab bar with `sheet-side` and `sheet-tabs`; the script switches those two blocks back to the classic `agents` and `tabs` mods the rows and tab icons extend, keeping the previous layout as a backup.
+- The rows, the usage mod and the host helper work as in 2.12.0: agent hosts need no upgrade.
+
 ## 2.12.0 (2026-12-07)
 
 - The Agents list no longer builds its usage gauges when it redraws, which it does on every hover and state change: with many agents that redraw could still run past the 50 ms Herdr allows ("This view could not be re-rendered … interrupted"). Each agent's usage line is now a nested view of its own (Herdr App 0.1.19 and later). Its texts and values are worked out when a reading arrives, and Herdr redraws a line only when what it shows changed, within a budget of its own. The list's redraw only places the lines. Timed in QuickJS with stand-ins for Herdr, a 40-agent list redraws in about 10 ms instead of 15, as fast as Herdr's list without usage (772 elements instead of 1572, against Herdr's 692). Updating the lines after a reading takes about 3 ms, outside any redraw, and a line redraws in about 0.1 ms.

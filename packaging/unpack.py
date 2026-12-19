@@ -39,7 +39,7 @@ def unpack(archive, target):
     for name in earlier if isinstance(earlier, list) else []:
         if isinstance(name, str) and name not in names and not Path(name).is_absolute() and '..' not in Path(name).parts:
             (target/name).unlink(missing_ok=True)
-    (target/RECEIPT).write_text(json.dumps({'files': names}) + '\n')
+    (target/RECEIPT).write_text(json.dumps({'files': names}) + '\n', encoding='utf-8')
 
 
 def main():
